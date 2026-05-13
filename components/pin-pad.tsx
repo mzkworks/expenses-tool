@@ -20,7 +20,12 @@ export function PinPad({
     let cancelled = false;
     setStatus("checking");
     (async () => {
-      const res = await onSubmit(pin);
+      let res: "ok" | "bad" = "bad";
+      try {
+        res = await onSubmit(pin);
+      } catch (err) {
+        console.error("PIN submit threw", err);
+      }
       if (cancelled) return;
       if (res === "bad") {
         setStatus("bad");

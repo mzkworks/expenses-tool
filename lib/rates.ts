@@ -2,7 +2,10 @@ import { FIATS, CRYPTOS } from "./currencies";
 import { EMPTY_RATES, type Rates } from "./state";
 import { readRates, writeRates } from "./blob";
 
-const TTL_MS = 15 * 60 * 1000;
+// Rates are slow-moving relative to how often this app is opened; refresh at
+// most every 6 hours. The "Rates updated Nm ago" footer is tappable for a
+// manual refresh when the user wants live numbers.
+const TTL_MS = 6 * 60 * 60 * 1000;
 
 const FIAT_CODES = FIATS.map((c) => c.code).filter((c) => c !== "EUR");
 const CRYPTO_IDS = CRYPTOS.map((c) => c.coingeckoId!).filter(Boolean);

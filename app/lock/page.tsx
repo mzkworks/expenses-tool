@@ -1,23 +1,28 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { PinPad } from "@/components/pin-pad";
 
 export default function LockPage() {
-  const router = useRouter();
-
   async function submit(pin: string): Promise<"ok" | "bad"> {
-    const r = await fetch("/api/unlock", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pin }),
-    });
-    if (r.ok) {
-      router.replace("/");
-      router.refresh();
-      return "ok";
+    try {
+      const r = await fetch("/api/unlock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin }),
+        cache: "no-store",
+      });
+      if (r.ok) {
+        // Hard navigation guarantees the freshly-set cookie is sent on the
+        // next request, avoiding any SPA-routing edge cases where the
+        // dashboard immediately bounces back to /lock.
+        window.location.replace("/");
+        return "ok";
+      }
+      return "bad";
+    } catch (err) {
+      console.error("unlock failed", err);
+      return "bad";
     }
-    return "bad";
   }
 
   return (
