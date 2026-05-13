@@ -5,7 +5,8 @@ import {
   useDragControls,
   useReducedMotion,
 } from "framer-motion";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { springSoft } from "@/lib/motion";
 
 export function Sheet({
@@ -21,6 +22,9 @@ export function Sheet({
 }) {
   const reduce = useReducedMotion();
   const dragControls = useDragControls();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (!open) return;
@@ -31,7 +35,7 @@ export function Sheet({
     };
   }, [open]);
 
-  return (
+  const node = (
     <AnimatePresence>
       {open && (
         <>
@@ -88,4 +92,7 @@ export function Sheet({
       )}
     </AnimatePresence>
   );
+
+  if (!mounted) return null;
+  return createPortal(node, document.body);
 }
