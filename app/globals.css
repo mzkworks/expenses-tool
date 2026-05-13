@@ -16,6 +16,8 @@
   --fg-tertiary: rgba(245, 245, 247, 0.38);
   --accent: #34d399;
   --accent-glow: rgba(52, 211, 153, 0.35);
+  --info: #5b8cff;
+  --info-glow: rgba(91, 140, 255, 0.35);
   --danger: #f87171;
   --danger-glow: rgba(248, 113, 113, 0.3);
 
@@ -101,6 +103,9 @@ input[type="number"] {
 
 .glow-accent {
   text-shadow: 0 0 40px var(--accent-glow);
+}
+.glow-info {
+  text-shadow: 0 0 40px var(--info-glow);
 }
 .glow-danger {
   text-shadow: 0 0 32px var(--danger-glow);

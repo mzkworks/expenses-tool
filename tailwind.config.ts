@@ -21,6 +21,8 @@ const config: Config = {
         },
         accent: "var(--accent)",
         "accent-glow": "var(--accent-glow)",
+        info: "var(--info)",
+        "info-glow": "var(--info-glow)",
         danger: "var(--danger)",
         "danger-glow": "var(--danger-glow)",
       },
