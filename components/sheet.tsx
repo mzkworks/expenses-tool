@@ -1,5 +1,10 @@
 "use client";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  AnimatePresence,
+  motion,
+  useDragControls,
+  useReducedMotion,
+} from "framer-motion";
 import { useEffect } from "react";
 import { springSoft } from "@/lib/motion";
 
@@ -15,6 +20,7 @@ export function Sheet({
   children: React.ReactNode;
 }) {
   const reduce = useReducedMotion();
+  const dragControls = useDragControls();
 
   useEffect(() => {
     if (!open) return;
@@ -45,26 +51,38 @@ export function Sheet({
             exit={{ y: "100%" }}
             transition={reduce ? { duration: 0.15 } : springSoft}
             drag="y"
+            dragControls={dragControls}
+            dragListener={false}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={0.2}
             onDragEnd={(_, info) => {
               if (info.offset.y > 120 || info.velocity.y > 600) onClose();
             }}
-            className="fixed inset-x-0 bottom-0 z-50 max-h-[88dvh] overflow-hidden rounded-t-[28px] border border-hairline border-b-0 bg-[#0B0B0D]/95 backdrop-blur-2xl"
+            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col overflow-hidden rounded-t-[28px] border border-hairline border-b-0 bg-[#0B0B0D]/95 backdrop-blur-2xl"
             style={{
               boxShadow: "inset 0 1px 0 var(--highlight-top)",
               paddingBottom: "max(env(safe-area-inset-bottom), 16px)",
             }}
           >
-            <div className="flex justify-center pt-2">
-              <div className="h-1.5 w-9 rounded-full bg-white/20" />
-            </div>
-            {title && (
-              <div className="px-6 pb-2 pt-4 text-[22px] font-semibold tracking-tight">
-                {title}
+            <div
+              onPointerDown={(e) => dragControls.start(e)}
+              className="shrink-0 cursor-grab touch-none select-none active:cursor-grabbing"
+            >
+              <div className="flex justify-center pt-2 pb-1">
+                <div className="h-1.5 w-9 rounded-full bg-white/20" />
               </div>
-            )}
-            <div className="overflow-y-auto px-6 pb-6">{children}</div>
+              {title && (
+                <div className="px-6 pb-2 pt-2 text-[22px] font-semibold tracking-tight">
+                  {title}
+                </div>
+              )}
+            </div>
+            <div
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6"
+              style={{ WebkitOverflowScrolling: "touch" }}
+            >
+              {children}
+            </div>
           </motion.div>
         </>
       )}

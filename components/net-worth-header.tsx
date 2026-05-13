@@ -13,6 +13,7 @@ export function NetWorthHeader({
   assets: number;
   liabilities: number;
 }) {
+  const negative = net < 0;
   return (
     <motion.header
       initial={{ opacity: 0, y: 8 }}
@@ -23,23 +24,25 @@ export function NetWorthHeader({
       <div className="tracked-label mb-3">Net worth</div>
       <CountUpEur
         value={net}
-        className="block text-[72px] font-semibold leading-none text-accent glow-accent"
+        className={`block whitespace-nowrap font-semibold leading-none ${
+          negative ? "text-danger glow-danger" : "text-accent glow-accent"
+        }`}
+        style={{
+          fontSize: "clamp(2.25rem, 11vw, 4.25rem)",
+          letterSpacing: "-0.04em",
+        }}
       />
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: fast, delay: 0.2, ease }}
-        className="mt-4 flex items-center justify-center gap-3 text-[13px] text-fg-secondary tabular"
+        className="mt-4 flex items-center justify-center gap-2 text-[13px] tabular"
       >
-        <span>
-          <span className="text-fg-tertiary">Assets </span>
-          <span className="text-fg-primary">{formatEur(assets)}</span>
-        </span>
+        <span className="text-fg-primary">+{formatEur(assets)}</span>
+        <span className="text-fg-tertiary">assets</span>
         <span className="text-fg-tertiary">·</span>
-        <span>
-          <span className="text-fg-tertiary">Liabilities </span>
-          <span className="text-danger">{formatEur(liabilities)}</span>
-        </span>
+        <span className="text-danger">−{formatEur(liabilities)}</span>
+        <span className="text-fg-tertiary">loans</span>
       </motion.div>
     </motion.header>
   );

@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import {
   type Entry,
   type Rates,
+  effectiveAmount,
   entryEurValue,
   isLiability,
 } from "@/lib/state";
@@ -22,7 +23,10 @@ export function EntryRow({
 }) {
   const liability = isLiability(entry.kind);
   const eur = entryEurValue(entry, rates);
+  const shown = effectiveAmount(entry);
   const showConversion = entry.currency !== "EUR";
+  const hasMonthly =
+    entry.kind === "bank_loan" && (entry.monthlyPayment ?? 0) > 0;
   return (
     <motion.button
       type="button"
@@ -37,9 +41,16 @@ export function EntryRow({
         <div className="truncate text-[17px] font-medium text-fg-primary">
           {entry.name || "Untitled"}
         </div>
-        <div className="mt-0.5 text-[13px] text-fg-tertiary">
-          {relativeTime(entry.updatedAt)}
-          {entry.note ? ` · ${entry.note}` : ""}
+        <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-fg-tertiary">
+          <span className="truncate">
+            {relativeTime(entry.updatedAt)}
+            {entry.note ? ` · ${entry.note}` : ""}
+          </span>
+          {hasMonthly && (
+            <span className="tabular shrink-0 rounded-full bg-surface1 px-2 py-0.5 text-[11px] text-fg-secondary">
+              −{formatNative(entry.monthlyPayment!, entry.currency)}/mo
+            </span>
+          )}
         </div>
       </div>
       <div className="shrink-0 text-right">
@@ -49,7 +60,7 @@ export function EntryRow({
             liability ? "text-danger" : "text-fg-primary",
           )}
         >
-          {formatNative(entry.amount, entry.currency)}
+          {formatNative(shown, entry.currency)}
         </div>
         {showConversion && (
           <div className="tabular mt-0.5 text-[13px] text-fg-tertiary">

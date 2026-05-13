@@ -6,9 +6,11 @@ import { formatEur } from "@/lib/format";
 export function CountUpEur({
   value,
   className,
+  style,
 }: {
   value: number;
   className?: string;
+  style?: React.CSSProperties;
 }) {
   const mv = useMotionValue(value);
   const ref = useRef<HTMLSpanElement>(null);
@@ -37,7 +39,7 @@ export function CountUpEur({
   }, [value, reduce]);
 
   return (
-    <span ref={ref} className={`tabular ${className ?? ""}`}>
+    <span ref={ref} className={`tabular ${className ?? ""}`} style={style}>
       {formatEur(value)}
     </span>
   );

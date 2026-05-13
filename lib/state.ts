@@ -36,7 +36,58 @@ export type Entry = {
   currency: string;
   note?: string;
   updatedAt: string;
+  /** Bank loan only: amount auto-deducted each month on `paymentDay`. */
+  monthlyPayment?: number;
+  /** Day of month a payment is applied (1–28). Defaults to 5. */
+  paymentDay?: number;
 };
+
+export const DEFAULT_PAYMENT_DAY = 5;
+
+/**
+ * Count how many `paymentDay`-of-month dates have occurred strictly between
+ * `fromIso` and now. Used to derive the current loan balance from the
+ * last-known balance.
+ */
+export function paymentsSince(fromIso: string, paymentDay: number): number {
+  const from = new Date(fromIso);
+  if (Number.isNaN(from.getTime())) return 0;
+  const now = new Date();
+  if (now <= from) return 0;
+  let y = from.getFullYear();
+  let m = from.getMonth();
+  // First candidate is this month's paymentDay if it hasn't happened yet;
+  // otherwise next month.
+  if (from.getDate() >= paymentDay) {
+    m += 1;
+    if (m > 11) {
+      m = 0;
+      y += 1;
+    }
+  }
+  let count = 0;
+  for (let i = 0; i < 600; i++) {
+    const candidate = new Date(y, m, paymentDay);
+    if (candidate > now) break;
+    count++;
+    m += 1;
+    if (m > 11) {
+      m = 0;
+      y += 1;
+    }
+  }
+  return count;
+}
+
+/** Native-currency balance after auto-deductions (bank loans only). */
+export function effectiveAmount(entry: Entry): number {
+  if (entry.kind !== "bank_loan") return entry.amount;
+  const monthly = entry.monthlyPayment ?? 0;
+  if (monthly <= 0) return entry.amount;
+  const day = entry.paymentDay ?? DEFAULT_PAYMENT_DAY;
+  const paid = paymentsSince(entry.updatedAt, day);
+  return Math.max(0, entry.amount - paid * monthly);
+}
 
 export type State = {
   entries: Entry[];
@@ -61,7 +112,7 @@ export const EMPTY_RATES: Rates = {
 export function entryEurValue(entry: Entry, rates: Rates): number {
   const rate = rates.eurPer[entry.currency];
   if (!rate || !Number.isFinite(rate)) return 0;
-  return entry.amount * rate;
+  return effectiveAmount(entry) * rate;
 }
 
 export function totals(state: State, rates: Rates) {

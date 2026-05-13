@@ -43,6 +43,16 @@ function isState(v: unknown): v is State {
     if (typeof r.amount !== "number" || !Number.isFinite(r.amount)) return false;
     if (typeof r.currency !== "string") return false;
     if (typeof r.updatedAt !== "string") return false;
+    if (
+      r.monthlyPayment !== undefined &&
+      (typeof r.monthlyPayment !== "number" || !Number.isFinite(r.monthlyPayment))
+    )
+      return false;
+    if (
+      r.paymentDay !== undefined &&
+      (typeof r.paymentDay !== "number" || r.paymentDay < 1 || r.paymentDay > 28)
+    )
+      return false;
   }
   return true;
 }

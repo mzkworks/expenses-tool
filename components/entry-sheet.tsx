@@ -8,6 +8,8 @@ import {
   type Entry,
   type EntryKind,
   type Rates,
+  DEFAULT_PAYMENT_DAY,
+  effectiveAmount,
   ENTRY_KINDS,
   KIND_LABELS,
 } from "@/lib/state";
@@ -22,16 +24,26 @@ type Draft = {
   amount: string;
   currency: string;
   note: string;
+  monthlyPayment: string;
+  paymentDay: string;
 };
 
 function entryToDraft(e: Entry): Draft {
+  // When editing a loan with auto-deductions, pre-fill the *current effective*
+  // balance so the user sees today's number — saving will reset the baseline.
+  const shownAmount =
+    e.kind === "bank_loan" && (e.monthlyPayment ?? 0) > 0
+      ? effectiveAmount(e)
+      : e.amount;
   return {
     id: e.id,
     kind: e.kind,
     name: e.name,
-    amount: e.amount.toString(),
+    amount: shownAmount.toString(),
     currency: e.currency,
     note: e.note ?? "",
+    monthlyPayment: e.monthlyPayment ? e.monthlyPayment.toString() : "",
+    paymentDay: (e.paymentDay ?? DEFAULT_PAYMENT_DAY).toString(),
   };
 }
 
@@ -43,6 +55,8 @@ function emptyDraft(kind: EntryKind): Draft {
     amount: "",
     currency: kind === "crypto" ? "BTC" : "EUR",
     note: "",
+    monthlyPayment: "",
+    paymentDay: DEFAULT_PAYMENT_DAY.toString(),
   };
 }
 
@@ -75,6 +89,16 @@ export function EntrySheet({
   }, [open, entry, initialKind]);
 
   const numeric = useMemo(() => parseFloat(draft.amount), [draft.amount]);
+  const monthly = useMemo(
+    () => parseFloat(draft.monthlyPayment),
+    [draft.monthlyPayment],
+  );
+  const paymentDayNum = useMemo(() => {
+    const n = parseInt(draft.paymentDay, 10);
+    if (!Number.isFinite(n)) return DEFAULT_PAYMENT_DAY;
+    return Math.min(28, Math.max(1, n));
+  }, [draft.paymentDay]);
+
   const previewEur = useMemo(() => {
     if (!Number.isFinite(numeric)) return null;
     const rate = rates.eurPer[draft.currency];
@@ -88,6 +112,8 @@ export function EntrySheet({
     numeric > 0 &&
     !!rates.eurPer[draft.currency];
 
+  const showLoanFields = draft.kind === "bank_loan";
+
   function commit() {
     if (!canSave) return;
     const out: Entry = {
@@ -99,6 +125,10 @@ export function EntrySheet({
       note: draft.note.trim() || undefined,
       updatedAt: new Date().toISOString(),
     };
+    if (showLoanFields && Number.isFinite(monthly) && monthly > 0) {
+      out.monthlyPayment = monthly;
+      out.paymentDay = paymentDayNum;
+    }
     onSave(out);
     onClose();
   }
@@ -135,7 +165,11 @@ export function EntrySheet({
           />
         </Field>
 
-        <Field label="Amount">
+        <Field
+          label={
+            showLoanFields ? "Current balance" : "Amount"
+          }
+        >
           <div className="flex items-stretch gap-2">
             <input
               value={draft.amount}
@@ -164,6 +198,43 @@ export function EntrySheet({
             </div>
           )}
         </Field>
+
+        {showLoanFields && (
+          <>
+            <Field label="Monthly payment">
+              <input
+                value={draft.monthlyPayment}
+                onChange={(e) =>
+                  setDraft((d) => ({
+                    ...d,
+                    monthlyPayment: sanitizeNumber(e.target.value),
+                  }))
+                }
+                inputMode="decimal"
+                placeholder="0.00"
+                className="tabular w-full rounded-button bg-surface1 px-4 py-3 text-[17px] text-fg-primary placeholder:text-fg-tertiary outline-none focus:bg-surface2"
+              />
+              <div className="mt-2 px-1 text-[12px] text-fg-tertiary">
+                Deducted automatically on the {paymentDayNum}
+                {ordinalSuffix(paymentDayNum)} of every month, in {draft.currency}.
+              </div>
+            </Field>
+            <Field label="Payment day">
+              <input
+                value={draft.paymentDay}
+                onChange={(e) =>
+                  setDraft((d) => ({
+                    ...d,
+                    paymentDay: e.target.value.replace(/[^\d]/g, "").slice(0, 2),
+                  }))
+                }
+                inputMode="numeric"
+                placeholder="5"
+                className="tabular w-20 rounded-button bg-surface1 px-4 py-3 text-[17px] text-fg-primary placeholder:text-fg-tertiary outline-none focus:bg-surface2"
+              />
+            </Field>
+          </>
+        )}
 
         <Field label="Note">
           <input
@@ -230,11 +301,25 @@ function Field({
 }
 
 function sanitizeNumber(input: string): string {
-  // Allow only digits and a single dot
   let s = input.replace(",", ".").replace(/[^\d.]/g, "");
   const firstDot = s.indexOf(".");
   if (firstDot !== -1) {
     s = s.slice(0, firstDot + 1) + s.slice(firstDot + 1).replace(/\./g, "");
   }
   return s;
+}
+
+function ordinalSuffix(n: number): string {
+  const v = n % 100;
+  if (v >= 11 && v <= 13) return "th";
+  switch (n % 10) {
+    case 1:
+      return "st";
+    case 2:
+      return "nd";
+    case 3:
+      return "rd";
+    default:
+      return "th";
+  }
 }
