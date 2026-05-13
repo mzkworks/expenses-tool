@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { NetWorthHeader } from "@/components/net-worth-header";
 import { Section } from "@/components/section";
@@ -21,6 +22,7 @@ import { relativeTime } from "@/lib/format";
 type ServerData = { state: State; rates: Rates; ratesStale: boolean };
 
 export default function Dashboard() {
+  const router = useRouter();
   const [state, setState] = useState<State>(EMPTY_STATE);
   const [rates, setRates] = useState<Rates>(EMPTY_RATES);
   const [ratesStale, setRatesStale] = useState(false);
@@ -31,27 +33,56 @@ export default function Dashboard() {
   const [sheetKind, setSheetKind] = useState<EntryKind>("bank");
   const [editingEntry, setEditingEntry] = useState<Entry | null>(null);
 
+  const handle401 = useCallback(
+    (r: Response): boolean => {
+      if (r.status === 401) {
+        router.replace("/lock");
+        return true;
+      }
+      return false;
+    },
+    [router],
+  );
+
   const load = useCallback(async () => {
     const r = await fetch("/api/data", { cache: "no-store" });
+    if (handle401(r)) return;
     if (!r.ok) return;
     const data: ServerData = await r.json();
     setState(data.state);
     setRates(data.rates);
     setRatesStale(data.ratesStale);
     setLoaded(true);
-  }, []);
+  }, [handle401]);
 
   useEffect(() => {
     load();
   }, [load]);
 
+  // Refocus → reload so an idle-expired session bounces to /lock immediately.
+  useEffect(() => {
+    function onFocus() {
+      load();
+    }
+    function onVisibility() {
+      if (document.visibilityState === "visible") load();
+    }
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [load]);
+
   async function persist(next: State) {
     setState(next);
-    await fetch("/api/data", {
+    const r = await fetch("/api/data", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(next),
     });
+    handle401(r);
   }
 
   async function refreshRates() {
@@ -59,6 +90,7 @@ export default function Dashboard() {
     setRefreshing(true);
     try {
       const r = await fetch("/api/rates/refresh", { method: "POST" });
+      if (handle401(r)) return;
       if (r.ok) {
         const data: { rates: Rates; stale: boolean } = await r.json();
         setRates(data.rates);

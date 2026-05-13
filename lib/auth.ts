@@ -1,8 +1,9 @@
 import { SignJWT, jwtVerify } from "jose";
+import type { NextResponse } from "next/server";
 
 const COOKIE_NAME = "session";
 const ALG = "HS256";
-const MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days
+const MAX_AGE_SECONDS = 5 * 60; // 5-minute sliding window: idle this long → re-PIN
 
 function secret(): Uint8Array {
   const s = process.env.SESSION_SECRET;
@@ -52,3 +53,15 @@ export const SESSION_COOKIE = {
   name: COOKIE_NAME,
   maxAge: MAX_AGE_SECONDS,
 };
+
+export function setSessionCookie(res: NextResponse, token: string): void {
+  res.cookies.set({
+    name: COOKIE_NAME,
+    value: token,
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: MAX_AGE_SECONDS,
+  });
+}
