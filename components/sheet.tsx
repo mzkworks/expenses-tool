@@ -8,6 +8,7 @@ import {
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { springSoft } from "@/lib/motion";
+import { lockBodyScroll, unlockBodyScroll } from "@/lib/scroll-lock";
 
 export function Sheet({
   open,
@@ -28,10 +29,9 @@ export function Sheet({
 
   useEffect(() => {
     if (!open) return;
-    const orig = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    lockBodyScroll();
     return () => {
-      document.body.style.overflow = orig;
+      unlockBodyScroll();
     };
   }, [open]);
 
