@@ -5,7 +5,7 @@ export const config = {
   matcher: ["/((?!_next|api/unlock|favicon|icon-|manifest|.*\\.(?:png|svg|ico|webmanifest)).*)"],
 };
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (pathname === "/lock") return NextResponse.next();
 
